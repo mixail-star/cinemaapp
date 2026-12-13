@@ -1,0 +1,29 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./.env:/app/.env:ro      # приложение читает .env из рабочей папки
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: moviesdb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # - ./initdb:/docker-entrypoint-initdb.d:ro   # сюда можно положить init.sql со схемой
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d moviesdb"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:

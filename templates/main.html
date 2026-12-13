@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Главная страница</title>
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #ffffff;
+            color: #000000;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        header {
+            background-color: #ffffff;
+            border-bottom: 1px solid #cccccc;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+        }
+
+        nav {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #000000;
+            text-decoration: none;
+        }
+
+        .auth-block {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .welcome-text {
+            margin: 0;
+            font-size: 0.95rem;
+            color: #555555;
+        }
+
+        .welcome-text strong {
+            color: #000000;
+        }
+
+        button {
+            font-family: inherit;
+            font-size: 0.9rem;
+            padding: 8px 16px;
+            border: 1px solid #999999;
+            border-radius: 3px;
+            background-color: #f2f2f2;
+            color: #000000;
+            cursor: pointer;
+        }
+
+        .btn-primary,
+        .btn-secondary {
+            background-color: #f2f2f2;
+            color: #000000;
+            border: 1px solid #999999;
+        }
+
+        main {
+            max-width: 1200px;
+            margin: 90px auto 40px;
+            padding: 0 20px;
+        }
+
+        h2 {
+            font-size: 1.6rem;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .movieGrid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+            padding: 20px 0;
+        }
+
+        /* Обычная карточка */
+        .movie-card {
+            display: flex;
+            flex-direction: column;
+            text-decoration: none;
+            color: #000000;
+            background-color: #ffffff;
+            border: 1px solid #cccccc;
+            border-radius: 4px;
+            padding: 8px;
+        }
+
+        /* Вид карточки при нажатии */
+        .movie-card:active {
+            background-color: #e6e6e6;
+            border-color: #000000;
+        }
+
+        .poster-wrapper {
+            position: relative;
+            width: 100%;
+            padding-top: 150%;
+            overflow: hidden;
+            background-color: #eeeeee;
+        }
+
+        .poster-wrapper img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .movie-rating {
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            background-color: #ffffff;
+            color: #000000;
+            padding: 2px 6px;
+            border: 1px solid #cccccc;
+            font-size: 0.8rem;
+            z-index: 2;
+        }
+
+        .movie-info {
+            padding: 8px 0 0 0;
+        }
+
+        .movie-title {
+            margin: 0;
+            font-size: 0.95rem;
+            font-weight: normal;
+            line-height: 1.3;
+            color: #000000;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        @media (max-width: 600px) {
+            nav {
+                flex-direction: column;
+                gap: 15px;
+                text-align: center;
+            }
+
+            .auth-block {
+                flex-direction: column;
+                gap: 10px;
+                width: 100%;
+            }
+
+            button {
+                width: 100%;
+            }
+
+            main {
+                margin-top: 160px;
+            }
+
+            .movieGrid {
+                grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+                gap: 15px;
+            }
+
+            .movie-title {
+                font-size: 0.85rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Шапка сайта -->
+    <header>
+        <nav>
+            <a href="/" class="logo" onclick="resetHome(event)">CinemaApp</a>
+            <input type="text" name="search" id="search">
+            <button type="button" onclick="searchFunction()">Поиск</button>
+            <p> </p>
+            <div class="auth-block">
+                {{#isAuth}}
+                <p class="welcome-text">Добро пожаловать, <strong id="login:{{login}}">{{login}}</strong>!</p>
+                <button type="button" class="btn-secondary" onclick="toLogout()">Выйти</button>
+                {{/isAuth}}
+
+                {{^isAuth}}
+                <p class="welcome-text">Привет, Гость!</p>
+                <button type="button" class="btn-secondary" onclick="toAuthorizationPage()">Вход</button>
+                <button type="button" class="btn-primary" onclick="toRegisterPage()">Регистрация</button>
+                {{/isAuth}}
+            </div>
+        </nav>
+    </header>
+
+
+    <main>
+        <h2>Популярные фильмы</h2>
+        <div id="contrainersMovie" class="movieGrid">Загрузка...</div>
+    </main>
+
+    <script src="/static/js/mainButton.js"></script>
+        <!-- <script>
+            window.filmsData = {{{FilmsJSON}}};     
+        </script> -->
+</body>
+
+</html>

@@ -1,0 +1,5 @@
+*.o
+scripts/*.o
+server
+.env
+update-tmdb-hosts.sh
