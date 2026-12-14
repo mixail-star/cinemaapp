@@ -1,5 +1,45 @@
-const BASE_IMG = "/img/w500";
-const imgBaseUrl = "/img/";
+const CONFIG = {
+    BASE_IMG: "/img/w500",
+    PLACEHOLDER_IMG: "/img/placeholder.png", 
+    ANIMATION_GENRE_ID: 16,
+};
+
+let loadCounter = 0;
+
+
+function getContentType(movie) {
+    const isAnimation = Array.isArray(movie.genre_ids) && movie.genre_ids.includes(CONFIG.ANIMATION_GENRE_ID);
+    if (!isAnimation) return "Фильм";
+    return movie.original_language === "ja" ? "Аниме" : "Мультфильм";
+}
+
+
+function createMovieCard(movie) {
+    const title = movie.title || "Без названия";
+    const posterUrl = movie.poster_path ? `${CONFIG.BASE_IMG}${movie.poster_path}` : CONFIG.PLACEHOLDER_IMG;
+    const rating = typeof movie.vote_average === "number" ? movie.vote_average.toFixed(1) : "0.0";
+    const typeLabel = getContentType(movie);
+
+    const card = document.createElement("a");
+    card.className = "movie-card";
+    card.href = `/movie/${movie.id}`;
+    card.title = title;
+
+    card.innerHTML = `
+        <div class="poster-wrapper">
+            <img src="${posterUrl}" alt="${title}" loading="lazy" onerror="this.src='${CONFIG.PLACEHOLDER_IMG}'">
+            <div class="movie-rating">★ ${rating}</div>
+            <div class="movie-type-badge">${typeLabel}</div>
+        </div>
+        <div class="movie-info">
+            <h3 class="movie-title"></h3>
+        </div>
+    `;
+
+    card.querySelector(".movie-title").textContent = title;
+    return card;
+}
+
 
 function renderMovies(movies) {
     const movieGrid = document.getElementById("contrainersMovie");
@@ -12,66 +52,38 @@ function renderMovies(movies) {
         return;
     }
 
-    movies.forEach(movie => {
-        const posterUrl = movie.poster_path
-            ? BASE_IMG + movie.poster_path
-            : PLACEHOLDER_IMG;
-        const rating = movie.vote_average ? movie.vote_average.toFixed(1) : "0.0";
-
-        const isAnimation = movie.genre_ids && movie.genre_ids.includes(16);
-        const isAnime = isAnimation && movie.original_language === "ja";
-        const typeLabel = isAnime ? "Аниме" : isAnimation ? "Мультфильм" : "Фильм";
-
-        const card = document.createElement("a");
-        card.className = "movie-card";
-        card.href = `/movie/${movie.id}`;
-        card.title = movie.title || "";
-        card.innerHTML = `
-            <div class="poster-wrapper">
-                <img src="${posterUrl}" alt="" loading="lazy">
-                <div class="movie-rating">★ ${rating}</div>
-                <div class="movie-type-badge">${typeLabel}</div>
-            </div>
-            <div class="movie-info"><h3 class="movie-title"></h3></div>`;
-        card.querySelector(".movie-title").textContent = movie.title || "";
-        movieGrid.appendChild(card);
-    });
-}
-
-function resetHome(e) {
-    if (window.location.pathname === "/") {
-        e.preventDefault();
-        const input = document.getElementById("search");
-        if (input) input.value = "";
-        loadFilms();
-    }
+    // Используем DocumentFragment для единовременной вставки в DOM
+    const fragment = document.createDocumentFragment();
+    movies.forEach(movie => fragment.appendChild(createMovieCard(movie)));
+    movieGrid.appendChild(fragment);
 }
 
 
-
-let loadCounter = 0;
 async function loadFilms(query = "") {
     const movieGrid = document.getElementById("contrainersMovie");
     if (!movieGrid) return;
 
-    const myLoad = ++loadCounter;
+    const currentLoadId = ++loadCounter;
     movieGrid.textContent = "Загрузка...";
 
     try {
-        const url = query
-            ? `/api/films?${new URLSearchParams({ query })}`
-            : "/api/films";
-        const resp = await fetch(url);
-        if (!resp.ok) throw new Error("HTTP " + resp.status);
-        const data = await resp.json();
-        if (myLoad !== loadCounter) return;
+        const url = query ? `/api/films?${new URLSearchParams({ query })}` : "/api/films";
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
 
-        const movies = (Array.isArray(data) ? data : []).filter(m => m && m.id);
-        renderMovies(movies);
-    } catch (e) {
-        if (myLoad !== loadCounter) return;
-        console.error(e);
-        movieGrid.textContent = "Не удалось загрузить фильмы: " + e.message;
+        const data = await response.json();
+        
+        if (currentLoadId !== loadCounter) return;
+
+        const validMovies = Array.isArray(data) ? data.filter(m => m && m.id) : [];
+        renderMovies(validMovies);
+    } catch (error) {
+        if (currentLoadId !== loadCounter) return;
+        console.error("Ошибка загрузки фильмов:", error);
+        movieGrid.textContent = `Не удалось загрузить фильмы: ${error.message}`;
     }
 }
 
@@ -82,16 +94,14 @@ function searchFunction() {
     loadFilms(input.value.trim());
 }
 
-document.addEventListener("DOMContentLoaded", () => {
-    loadFilms();
-
-    const input = document.getElementById("search");
-    if (input) {
-        input.addEventListener("keydown", e => {
-            if (e.key === "Enter") searchFunction();
-        });
+function resetHome(event) {
+    if (window.location.pathname === "/") {
+        event.preventDefault();
+        const input = document.getElementById("search");
+        if (input) input.value = "";
+        loadFilms();
     }
-});
+}
 
 function toRegisterPage() {
     window.location.href = "/auth/register";
@@ -102,8 +112,25 @@ function toAuthorizationPage() {
 }
 
 async function toLogout() {
-    const response = await fetch("/auth/logout", { method: "POST" });
-    if (response.ok) {
-        window.location.href = "/";
+    try {
+        const response = await fetch("/auth/logout", { method: "POST" });
+        if (response.ok) {
+            window.location.href = "/";
+        }
+    } catch (error) {
+        console.error("Ошибка при выходе:", error);
     }
 }
+
+document.addEventListener("DOMContentLoaded", () => {
+    loadFilms();
+
+    const searchInput = document.getElementById("search");
+    if (searchInput) {
+        searchInput.addEventListener("keydown", event => {
+            if (event.key === "Enter") {
+                searchFunction();
+            }
+        });
+    }
+});

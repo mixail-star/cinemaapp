@@ -1,0 +1,354 @@
+/* ---------- Переменные и база ---------- */
+:root {
+    --color-bg: #fff;
+    --color-text: #000;
+    --color-text-soft: #333;
+    --color-text-muted: #555;
+    --color-border: #ccc;
+    --color-border-strong: #999;
+    --color-fill: #eee;
+    --color-error: #b71c1c;
+    --radius-sm: 3px;
+    --radius-md: 4px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 40px 0;
+    min-height: 100vh;
+    font-family: Arial, Helvetica, sans-serif;
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 90%;
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+/* ---------- Карточка фильма ---------- */
+.movie-card {
+    display: flex;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.movie-poster-wrapper {
+    flex: 0 0 280px;
+    position: relative;
+    background: var(--color-fill);
+}
+
+/* Постер заполняет колонку и не растягивает карточку по высоте */
+.movie-poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.movie-info {
+    flex: 1;
+    min-width: 0;
+    padding: 24px;
+}
+
+.movie-header h1 {
+    margin: 0 0 5px;
+    font-size: 1.8rem;
+}
+
+.movie-tagline {
+    margin-bottom: 15px;
+    font-style: italic;
+    color: var(--color-text-muted);
+}
+
+.movie-meta,
+.genres {
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.movie-meta {
+    align-items: center;
+    gap: 15px;
+}
+
+.genres {
+    gap: 8px;
+}
+
+.meta-item {
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+}
+
+/* Общий вид бейджей (.genre-badge создаётся скриптом) */
+.rating,
+.review-grade,
+.genre-badge {
+    padding: 2px 8px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+}
+
+.rating,
+.review-grade {
+    font-weight: bold;
+}
+
+.genre-badge {
+    border-color: var(--color-border);
+    font-size: 0.85rem;
+}
+
+.movie-overview {
+    margin-bottom: 20px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--color-text-soft);
+}
+
+.movie-details-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    padding-top: 15px;
+    border-top: 1px solid var(--color-border);
+    font-size: 0.85rem;
+    color: var(--color-text-soft);
+}
+
+.details-label {
+    font-weight: bold;
+    color: var(--color-text);
+}
+
+/* ---------- Форма отзыва ---------- */
+.review-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--color-border);
+}
+
+.review-form h3 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.slider-row,
+.form-footer {
+    display: flex;
+    align-items: center;
+}
+
+.slider-row {
+    gap: 16px;
+}
+
+.slider-value {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    height: 44px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    font-size: 1.3rem;
+    font-weight: bold;
+}
+
+.slider-wrap {
+    flex: 1;
+}
+
+.slider-wrap input {
+    width: 100%;
+    cursor: pointer;
+}
+
+.slider-scale {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    padding: 0 2px;
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+}
+
+.review-textarea,
+.btn-submit {
+    font: inherit;
+    color: var(--color-text);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+}
+
+.review-textarea {
+    width: 100%;
+    min-height: 100px;
+    padding: 8px;
+    resize: vertical;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    background: var(--color-bg);
+}
+
+.form-footer {
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.char-counter {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.btn-submit {
+    padding: 8px 16px;
+    background: #f2f2f2;
+    cursor: pointer;
+}
+
+.btn-submit:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.form-error {
+    min-height: 1em;
+    font-size: 0.85rem;
+    color: var(--color-error);
+}
+
+/* ---------- Предупреждение для гостей ---------- */
+.auth-warning {
+    margin-top: 22px;
+    padding: 16px;
+    border: 1px solid #e57373;
+    border-radius: var(--radius-md);
+    background: #fdecea;
+    font-size: 0.95rem;
+    text-align: center;
+    color: var(--color-error);
+}
+
+.auth-warning a {
+    font-weight: bold;
+    color: inherit;
+}
+
+.auth-warning a:hover {
+    color: #7f0000;
+}
+
+/* ---------- Список отзывов (карточки создаются скриптом) ---------- */
+.grades-section h3 {
+    margin: 0 0 16px;
+    font-size: 1.3rem;
+}
+
+.reviews-count {
+    font-size: 1rem;
+    font-weight: normal;
+    color: var(--color-text-muted);
+}
+
+#grades-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.review-card {
+    display: flex;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.review-avatar {
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    height: 36px;
+    border: 1px solid var(--color-border);
+    background: var(--color-fill);
+    font-weight: bold;
+}
+
+.review-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.review-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.review-user {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: bold;
+}
+
+.review-grade {
+    flex-shrink: 0;
+    font-size: 0.9rem;
+}
+
+.review-text {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    color: var(--color-text-soft);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.review-empty {
+    padding: 20px;
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-md);
+    text-align: center;
+    color: var(--color-text-muted);
+}
+
+/* ---------- Мобильные экраны ---------- */
+@media (max-width: 650px) {
+    .movie-card {
+        flex-direction: column;
+    }
+
+    .movie-poster-wrapper {
+        flex: none;
+        height: 350px;
+    }
+
+    .movie-info {
+        padding: 16px;
+    }
+}

@@ -1,4 +1,15 @@
-/* Данные фильма, полученные от сервера */
+"use strict";
+
+const IMAGE_BASE_URL = "/img/";
+const NO_DATA = "Н/Д";
+
+const moneyFormatter = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0
+});
+
+// Данные фильма, полученные от сервера
 let currentMovie = null;
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -8,108 +19,72 @@ document.addEventListener("DOMContentLoaded", () => {
         currentMovie = readMovieData();
     } catch (error) {
         console.error("Ошибка при обработке JSON данных:", error);
-        const titleEl = document.getElementById("title");
-        if (titleEl) titleEl.textContent = "Не удалось загрузить данные о фильме";
+        setText("title", "Не удалось загрузить данные о фильме");
         return;
     }
 
     fillMovieCard(currentMovie);
-    renderGrades(currentMovie.id);
+    renderReviews(currentMovie.id);
 });
 
-/* ---------- Чтение JSON из шаблона ---------- */
-function readMovieData() {
-    const dataContainer = document.getElementById("movieRawData");
-    const rawString = dataContainer ? dataContainer.textContent.trim() : "";
+//  Вспомогательные функции 
+const byId = id => document.getElementById(id);
 
-    if (!rawString) {
+function setText(id, text) {
+    const element = byId(id);
+    if (element) element.textContent = text;
+}
+
+function createElement(tag, className, text = "") {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = text;
+    return element;
+}
+
+const formatMoney = amount => (amount ? moneyFormatter.format(amount) : NO_DATA);
+
+//  Карточка фильма 
+function readMovieData() {
+    const rawData = byId("movieRawData")?.textContent.trim();
+
+    if (!rawData) {
         throw new Error("Данные от сервера Crow не получены");
     }
 
-    return JSON.parse(rawString);
+    return JSON.parse(rawData);
 }
 
-/* ---------- Заполнение карточки фильма ---------- */
 function fillMovieCard(movie) {
-    const imgBaseUrl = "/img/";
-
-    if (movie.backdrop_path) {
-        document.getElementById("backdrop").style.backgroundImage =
-            `url('${imgBaseUrl}w780${movie.backdrop_path}')`;
-    }
+    const { title, tagline, vote_average: rating, release_date: releaseDate, runtime } = movie;
 
     if (movie.poster_path) {
-        document.getElementById("poster").src = `${imgBaseUrl}w500${movie.poster_path}`;
+        byId("poster").src = `${IMAGE_BASE_URL}w500${movie.poster_path}`;
     }
 
-    document.title = movie.title ? `${movie.title} — карточка фильма` : "Карточка фильма";
-    document.getElementById("title").textContent = movie.title || "Без названия";
-    document.getElementById("tagline").textContent = movie.tagline ? `"${movie.tagline}"` : "";
-    document.getElementById("rating").textContent =
-        typeof movie.vote_average === "number" ? movie.vote_average.toFixed(1) : "0.0";
+    document.title = title ? `${title} — карточка фильма` : "Карточка фильма";
 
-    const releaseYear = movie.release_date ? movie.release_date.split("-")[0] : "Н/Д";
-    document.getElementById("release-year").textContent =
-        releaseYear === "Н/Д" ? "Н/Д" : `${releaseYear} г.`;
+    setText("title", title || "Без названия");
+    setText("tagline", tagline ? `"${tagline}"` : "");
+    setText("rating", typeof rating === "number" ? rating.toFixed(1) : "0.0");
+    setText("release-year", releaseDate ? `${releaseDate.split("-")[0]} г.` : NO_DATA);
+    setText("runtime", runtime ? `${runtime} мин.` : NO_DATA);
+    setText("overview", movie.overview || "Описание отсутствует.");
+    setText("budget", formatMoney(movie.budget));
+    setText("revenue", formatMoney(movie.revenue));
 
-    document.getElementById("runtime").textContent = movie.runtime ? `${movie.runtime} мин.` : "Н/Д";
-    document.getElementById("overview").textContent = movie.overview || "Описание отсутствует.";
-
-    const formatter = new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: "USD",
-        maximumFractionDigits: 0
-    });
-
-    document.getElementById("budget").textContent = movie.budget ? formatter.format(movie.budget) : "Н/Д";
-    document.getElementById("revenue").textContent = movie.revenue ? formatter.format(movie.revenue) : "Н/Д";
-
-    const genresContainer = document.getElementById("genres");
-    genresContainer.innerHTML = "";
-
-    if (Array.isArray(movie.genres)) {
-        movie.genres.forEach(genre => {
-            const badge = document.createElement("span");
-            badge.className = "genre-badge";
-            badge.textContent = genre.name;
-            genresContainer.appendChild(badge);
-        });
-    }
+    const genres = Array.isArray(movie.genres) ? movie.genres : [];
+    byId("genres").replaceChildren(
+        ...genres.map(genre => createElement("span", "genre-badge", genre.name))
+    );
 }
 
-/* ---------- Форма отзыва ----------*/
-function initReviewForm() {
-    const slider = document.getElementById("otmetka");
-    const valueBox = document.getElementById("otmetka-value");
-    const textarea = document.getElementById("otziv");
-    const counter = document.getElementById("otziv-counter");
-
-    if (!slider || !valueBox || !textarea || !counter) return;
-
-    const updateSlider = () => {
-        valueBox.textContent = slider.value;
-    };
-    slider.addEventListener("input", updateSlider);
-    updateSlider();
-
-    const updateCounter = () => {
-        counter.textContent = `${textarea.value.length} / ${textarea.maxLength}`;
-    };
-    textarea.addEventListener("input", updateCounter);
-    updateCounter();
-}
-
-/* ---------- Отзывы ---------- */
-function gradeClass(grade) {
-    if (grade >= 7) return "good";
-    if (grade >= 5) return "mid";
-    return "bad";
-}
-
+//  Список отзывов 
 function normalizeReview(item) {
     if (typeof item === "string") {
         return { username: "Аноним", grade: null, text: item };
     }
+
     return {
         username: item.login ?? "Аноним",
         grade: item.Grade ?? null,
@@ -118,116 +93,111 @@ function normalizeReview(item) {
 }
 
 function createReviewCard(item) {
-    const review = normalizeReview(item);
+    const { username, grade, text } = normalizeReview(item);
+    const initial = String(username).trim().charAt(0).toUpperCase() || "?";
 
-    const li = document.createElement("li");
-    li.className = "review-card";
-
-    const avatar = document.createElement("div");
-    avatar.className = "review-avatar";
-    avatar.textContent = String(review.username).trim().charAt(0).toUpperCase() || "?";
-
-    const body = document.createElement("div");
-    body.className = "review-body";
-
-    const head = document.createElement("div");
-    head.className = "review-head";
-
-    const user = document.createElement("span");
-    user.className = "review-user";
-    user.textContent = review.username;
-    head.appendChild(user);
-
-    if (review.grade !== null && review.grade !== "") {
-        const badge = document.createElement("span");
-        badge.className = "review-grade " + gradeClass(Number(review.grade));
-        badge.textContent = `★ ${review.grade}/10`;
-        head.appendChild(badge);
+    const head = createElement("div", "review-head");
+    head.append(createElement("span", "review-user", username));
+    if (grade !== null && grade !== "") {
+        head.append(createElement("span", "review-grade", `★ ${grade}/10`));
     }
 
-    body.appendChild(head);
-
-    if (review.text) {
-        const text = document.createElement("p");
-        text.className = "review-text";
-        text.textContent = review.text;
-        body.appendChild(text);
+    const body = createElement("div", "review-body");
+    body.append(head);
+    if (text) {
+        body.append(createElement("p", "review-text", text));
     }
 
-    li.appendChild(avatar);
-    li.appendChild(body);
-    return li;
+    const card = createElement("li", "review-card");
+    card.append(createElement("div", "review-avatar", initial), body);
+    return card;
 }
 
-async function renderGrades(movieId) {
-    const listElement = document.getElementById("grades-list");
-    const countElement = document.getElementById("reviews-count");
+async function renderReviews(movieId) {
+    const list = byId("grades-list");
+    const showMessage = message =>
+        list.replaceChildren(createElement("li", "review-empty", message));
 
     try {
-        const response = await fetch(`/movie/${movieId}/grade`, { method: "GET" });
-
+        const response = await fetch(`/movie/${movieId}/grade`);
         if (!response.ok) {
-            listElement.innerHTML = '<li class="review-empty">Не удалось загрузить отзывы</li>';
-            return;
+            throw new Error(`HTTP ${response.status}`);
         }
 
         const data = await response.json();
-        listElement.innerHTML = "";
+        const reviews = Array.isArray(data) ? data : [];
 
-        if (!Array.isArray(data) || data.length === 0) {
-            countElement.textContent = "";
-            listElement.innerHTML = '<li class="review-empty">Отзывов пока нет. Будьте первым!</li>';
-            return;
+        setText("reviews-count", reviews.length ? `(${reviews.length})` : "");
+
+        if (reviews.length) {
+            list.replaceChildren(...reviews.map(createReviewCard));
+        } else {
+            showMessage("Отзывов пока нет. Будьте первым!");
         }
-
-        countElement.textContent = `(${data.length})`;
-        data.forEach(item => listElement.appendChild(createReviewCard(item)));
     } catch (error) {
         console.error("Ошибка загрузки отзывов:", error);
-        listElement.innerHTML = '<li class="review-empty">Не удалось загрузить отзывы</li>';
+        setText("reviews-count", "");
+        showMessage("Не удалось загрузить отзывы");
     }
 }
 
-/* ---------- Отправка отзыва ---------- */
-async function buttonGrade() {
-    const button = document.getElementById("btn-submit");
-    const slider = document.getElementById("otmetka");
-    const textarea = document.getElementById("otziv");
-    const errorBox = document.getElementById("form-error");
+//  Форма отзыва 
+function initReviewForm() {
+    if (!byId("review-form")) return;
 
-    if (!currentMovie || !button || !slider || !textarea) return;
+    const slider = byId("otmetka");
+    const textarea = byId("otziv");
 
-    if (errorBox) errorBox.textContent = "";
+    const updateSlider = () => setText("otmetka-value", slider.value);
+    const updateCounter = () =>
+        setText("otziv-counter", `${textarea.value.length} / ${textarea.maxLength}`);
 
+    slider.addEventListener("input", updateSlider);
+    textarea.addEventListener("input", updateCounter);
+    byId("btn-submit").addEventListener("click", submitReview);
 
-    const data = {
-        gradeInt: Number(slider.value),
-        gradeText: textarea.value.trim(),
-        idFilm: Number(currentMovie.id)
-    };
+    updateSlider();
+    updateCounter();
+}
 
+async function submitReview() {
+    if (!currentMovie) return;
+
+    const button = byId("btn-submit");
+    const textarea = byId("otziv");
+
+    setText("form-error", "");
     button.disabled = true;
+
     try {
         const response = await fetch("/movie/postGrade", {
             method: "POST",
             credentials: "same-origin",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(data)
+            body: JSON.stringify({
+                gradeInt: Number(byId("otmetka").value),
+                gradeText: textarea.value.trim(),
+                idFilm: Number(currentMovie.id)
+            })
         });
 
-        if (response.ok) {
-            textarea.value = "";
-            textarea.dispatchEvent(new Event("input"));
-            await renderGrades(currentMovie.id);
-        } else if (response.status === 401) {
+        if (response.status === 401) {
             window.location.reload();
-        } else {
-            console.error("Не удалось отправить отзыв:", response.status);
-            if (errorBox) errorBox.textContent = "Не удалось отправить отзыв. Попробуйте ещё раз.";
+            return;
         }
-    } catch (err) {
-        console.error("Сетевая ошибка:", err);
-        if (errorBox) errorBox.textContent = "Нет связи с сервером. Проверьте подключение.";
+
+        if (!response.ok) {
+            console.error("Не удалось отправить отзыв:", response.status);
+            setText("form-error", "Не удалось отправить отзыв. Попробуйте ещё раз.");
+            return;
+        }
+
+        textarea.value = "";
+        textarea.dispatchEvent(new Event("input"));
+        await renderReviews(currentMovie.id);
+    } catch (error) {
+        console.error("Сетевая ошибка:", error);
+        setText("form-error", "Нет связи с сервером. Проверьте подключение.");
     } finally {
         button.disabled = false;
     }
